@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云讯 IM</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; height: 100vh; overflow: hidden; font-family: "Microsoft YaHei", Arial, sans-serif; color: #17202a; background: #eef2f6; }
+        button, input { font: inherit; }
+        button { border: 0; cursor: pointer; }
+        .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(120deg, rgba(37,99,235,.14), transparent 45%), linear-gradient(300deg, rgba(28,166,113,.18), transparent 45%), #eef2f6; }
+        .auth-panel { width: min(920px, 100%); display: grid; grid-template-columns: 1fr 380px; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 24px 70px rgba(32,45,66,.18); }
+        .brand { min-height: 520px; padding: 48px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(rgba(19,37,66,.55), rgba(19,37,66,.75)), url("https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=1200&q=80") center/cover; }
+        .brand h1 { margin: 0 0 14px; font-size: 42px; letter-spacing: 0; }
+        .brand p { margin: 0; max-width: 520px; line-height: 1.8; color: rgba(255,255,255,.86); }
+        .form-area { padding: 34px; align-self: center; }
+        .form-area h2 { margin: 0 0 22px; font-size: 24px; }
+        .field { display: grid; gap: 8px; margin-bottom: 16px; }
+        .field span, .muted { color: #64748b; font-size: 13px; }
+        input { width: 100%; height: 44px; padding: 0 13px; border: 1px solid #d7dee8; border-radius: 6px; outline: none; background: #fbfcfe; }
+        input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+        .primary { width: 100%; height: 44px; border-radius: 6px; color: #fff; background: #2563eb; font-weight: 700; }
+        .secondary { height: 36px; padding: 0 14px; border-radius: 6px; color: #1f2937; background: #e8edf5; }
+        .danger { color: #fff; background: #d84a4a; }
+        .switch { margin-top: 18px; text-align: center; color: #64748b; font-size: 14px; }
+        .switch button { color: #2563eb; background: transparent; font-weight: 700; }
+        .top-link { position: fixed; top: 16px; right: 20px; color: #334155; text-decoration: none; z-index: 3; }
+        .app { display: none; height: 100vh; grid-template-columns: 310px 1fr 300px; background: #f7f9fc; }
+        .sidebar, .detail { min-width: 0; background: #fff; border-right: 1px solid #dfe6ef; display: flex; flex-direction: column; }
+        .detail { border-right: 0; border-left: 1px solid #dfe6ef; padding: 20px; gap: 18px; }
+        .profile { padding: 20px; border-bottom: 1px solid #e8edf5; }
+        .profile-row { display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; background: #1ca671; }
+        .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e8edf5; }
+        .tabs button { height: 46px; background: #fff; color: #64748b; border-bottom: 2px solid transparent; }
+        .tabs button.active { color: #2563eb; border-color: #2563eb; font-weight: 700; }
+        .pane { display: none; flex: 1; overflow: auto; padding: 12px; }
+        .pane.active { display: block; }
+        .tools { display: grid; gap: 10px; padding: 12px; }
+        .tool-row { display: flex; gap: 8px; }
+        .item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px; margin-bottom: 8px; text-align: left; background: #f8fafc; border: 1px solid #edf1f7; border-radius: 6px; }
+        .item.active { border-color: #2563eb; background: #edf4ff; }
+        .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; }
+        .dot.online { background: #1ca671; }
+        .chat { min-width: 0; display: flex; flex-direction: column; }
+        .chat-head { height: 66px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #dfe6ef; }
+        .messages { flex: 1; overflow: auto; padding: 22px; background: linear-gradient(180deg, rgba(37,99,235,.04), transparent 220px), #f7f9fc; }
+        .empty { height: 100%; display: grid; place-items: center; color: #94a3b8; text-align: center; }
+        .msg { max-width: 68%; margin: 0 0 12px; display: flex; flex-direction: column; gap: 5px; }
+        .msg.me { margin-left: auto; align-items: flex-end; }
+        .bubble { padding: 11px 13px; border-radius: 8px; background: #fff; border: 1px solid #e2e8f0; line-height: 1.6; word-break: break-word; }
+        .me .bubble { color: #fff; background: #2563eb; border-color: #2563eb; }
+        .meta { font-size: 12px; color: #94a3b8; }
+        .composer { padding: 14px; display: grid; grid-template-columns: 1fr 92px; gap: 10px; background: #fff; border-top: 1px solid #dfe6ef; }
+        .stat { padding: 14px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
+        .toast { position: fixed; right: 18px; bottom: 18px; max-width: 320px; padding: 12px 14px; color: #fff; background: #17202a; border-radius: 6px; box-shadow: 0 14px 34px rgba(15,23,42,.18); z-index: 20; }
+        @media (max-width: 900px) {
+            .auth-panel { grid-template-columns: 1fr; }
+            .brand { min-height: 240px; padding: 28px; }
+            .brand h1 { font-size: 32px; }
+            .app { grid-template-columns: 1fr; }
+            .sidebar, .detail { display: none; }
+            .sidebar.mobile-open { display: flex; position: fixed; inset: 0 22% 0 0; z-index: 10; }
+            .msg { max-width: 86%; }
+        }
+    </style>
+</head>
+<body>
+<a class="top-link" href="/admin.html">后台管理</a>
+
+<section id="auth" class="auth">
+    <div class="auth-panel">
+        <div class="brand">
+            <h1>云讯 IM</h1>
+            <p>面向网页端的即时通信系统，支持好友私聊、群聊、离线消息、在线状态同步和后台运营管理。</p>
+        </div>
+        <div class="form-area">
+            <div id="loginBox">
+                <h2>登录</h2>
+                <label class="field"><span>用户名</span><input id="loginUsername" autocomplete="username"></label>
+                <label class="field"><span>密码</span><input id="loginPassword" type="password" autocomplete="current-password"></label>
+                <button class="primary" onclick="login()">登录</button>
+                <div class="switch">没有账号？<button onclick="toggleAuth(false)">注册</button></div>
+            </div>
+            <div id="registerBox" style="display:none">
+                <h2>注册账号</h2>
+                <label class="field"><span>用户名</span><input id="regUsername" autocomplete="username"></label>
+                <label class="field"><span>密码</span><input id="regPassword" type="password" autocomplete="new-password"></label>
+                <button class="primary" onclick="register()">创建账号</button>
+                <div class="switch">已有账号？<button onclick="toggleAuth(true)">登录</button></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<main id="app" class="app">
+    <aside class="sidebar" id="sidebar">
+        <div class="profile">
+            <div class="profile-row">
+                <div id="avatar" class="avatar">U</div>
+                <div><strong id="profileName">未登录</strong><div id="profileId" class="muted"></div></div>
+            </div>
+            <button class="secondary danger" style="margin-top:14px" onclick="logout()">退出登录</button>
+        </div>
+        <div class="tabs">
+            <button class="active" onclick="switchPane('friends')">好友</button>
+            <button onclick="switchPane('groups')">群聊</button>
+            <button onclick="switchPane('discover')">发现</button>
+        </div>
+        <section id="friends" class="pane active"></section>
+        <section id="groups" class="pane"></section>
+        <section id="discover" class="pane">
+            <div class="tools">
+                <div class="tool-row"><input id="searchText" placeholder="用户 ID 或用户名"><button class="secondary" onclick="searchUser()">搜索</button></div>
+                <div id="searchResult"></div>
+                <div class="tool-row"><input id="groupName" placeholder="新群名称"><button class="secondary" onclick="createGroup()">创建</button></div>
+                <div class="tool-row"><input id="joinGroupId" placeholder="群 ID"><button class="secondary" onclick="joinGroup()">加入</button></div>
+            </div>
+        </section>
+    </aside>
+
+    <section class="chat">
+        <header class="chat-head">
+            <div><strong id="chatTitle">请选择会话</strong><div id="chatSub" class="muted">登录后从左侧选择好友或群聊开始沟通</div></div>
+            <button class="secondary" onclick="toggleMobileMenu()">联系人</button>
+        </header>
+        <div id="messages" class="messages"><div class="empty">暂无会话</div></div>
+        <div class="composer">
+            <input id="messageInput" placeholder="输入消息，按 Enter 发送" onkeydown="if(event.key==='Enter') sendMessage()">
+            <button class="primary" onclick="sendMessage()">发送</button>
+        </div>
+    </section>
+
+    <aside class="detail">
+        <div><h3 style="margin:0 0 8px">会话信息</h3><div id="currentInfo" class="muted">当前没有选中的会话。</div></div>
+        <div class="stat"><strong id="friendCount">0</strong><div class="muted">好友数量</div></div>
+        <div class="stat"><strong id="groupCount">0</strong><div class="muted">加入群聊</div></div>
+        <div class="stat"><strong id="socketState">未连接</strong><div class="muted">连接状态</div></div>
+    </aside>
+</main>
+
+<script>
+    let ws, currentUser = null, currentChat = null, currentChatType = null, currentChatName = "";
+    let friendsData = [], groupsData = [];
+    const messageCache = {};
+    connect();
+
+    function connect() {
+        const protocol = location.protocol === "https:" ? "wss" : "ws";
+        ws = new WebSocket(`${protocol}://${location.hostname}:8080/ws`);
+        ws.onopen = () => setSocketState("已连接");
+        ws.onclose = () => { setSocketState("已断开"); setTimeout(connect, 1800); };
+        ws.onerror = () => toast("连接发生错误，请确认后端服务已启动");
+        ws.onmessage = event => handleMessage(JSON.parse(event.data));
+    }
+    function dataOf(message) { return message.data ? (typeof message.data === "string" ? JSON.parse(message.data) : message.data) : {}; }
+    function send(type, payload = {}) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return toast("WebSocket 尚未连接");
+        ws.send(JSON.stringify({ type, ...payload }));
+    }
+    function sendData(type, data, payload = {}) { send(type, { ...payload, data: JSON.stringify(data) }); }
+
+    function handleMessage(message) {
+        const data = dataOf(message);
+        if (message.type === "REGISTER_RESP") { toast(data.success ? "注册成功，请登录" : (message.content || "注册失败")); if (data.success) toggleAuth(true); return; }
+        if (message.type === "LOGIN_RESP") {
+            if (!data.success) return toast(message.content || "登录失败");
+            currentUser = { userId: data.userId, username: data.username };
+            showApp(); requestLists(); return;
+        }
+        if (message.type === "FRIEND_LIST_RESP") { friendsData = data.friends || []; renderFriends(); return; }
+        if (message.type === "GROUP_LIST_RESP") { groupsData = data.groups || []; renderGroups(); return; }
+        if (message.type === "SEARCH_USER") return renderSearch(data, message.content);
+        if (message.type === "ADD_FRIEND_RESP") { toast(data.success ? "好友已添加" : (message.content || "添加失败")); requestLists(); return; }
+        if (message.type === "CREATE_GROUP_RESP") { toast(data.groupId ? `群聊已创建：${data.groupId}` : (message.content || "创建失败")); requestLists(); return; }
+        if (message.type === "JOIN_GROUP_RESP") { toast(data.success ? "已加入群聊" : (message.content || "加入失败")); requestLists(); return; }
+        if (message.type === "HISTORY_RESP") {
+            const messages = (data.messages || []).slice().reverse();
+            messageCache[`${data.chatType}_${data.chatId}`] = messages;
+            if (currentChat === data.chatId && currentChatType === data.chatType) renderMessages(messages);
+            return;
+        }
+        if (["PRIVATE_CHAT", "GROUP_CHAT", "OFFLINE_MESSAGE", "OFFLINE_GROUP_MESSAGE"].includes(message.type)) {
+            if (message.from === "system") return toast(message.content || "操作完成");
+            receiveChat(message); return;
+        }
+        if (message.type === "ONLINE_STATUS") {
+            const friend = friendsData.find(item => item.userId === message.from);
+            if (friend) friend.online = message.content === "online";
+            renderFriends(); return;
+        }
+        if (message.type === "ERROR") toast(message.content || "请求失败");
+    }
+
+    function register() {
+        const username = regUsername.value.trim(), password = regPassword.value.trim();
+        if (!username || !password) return toast("请输入用户名和密码");
+        sendData("REGISTER", { username, password });
+    }
+    function login() {
+        const username = loginUsername.value.trim(), password = loginPassword.value.trim();
+        if (!username || !password) return toast("请输入用户名和密码");
+        sendData("LOGIN", { username, password });
+    }
+    function logout() {
+        currentUser = currentChat = currentChatType = null;
+        auth.style.display = "grid"; app.style.display = "none"; messages.innerHTML = '<div class="empty">暂无会话</div>';
+        if (ws) ws.close(); connect();
+    }
+    function showApp() {
+        auth.style.display = "none"; app.style.display = "grid";
+        profileName.textContent = currentUser.username; profileId.textContent = `ID ${currentUser.userId}`;
+        avatar.textContent = currentUser.username.slice(0, 1).toUpperCase();
+    }
+    function requestLists() { send("FRIEND_LIST"); send("GROUP_LIST"); }
+    function renderFriends() {
+        friendCount.textContent = friendsData.length;
+        friends.innerHTML = friendsData.length ? friendsData.sort((a,b) => Number(b.online) - Number(a.online)).map(user => `
+            <button class="item ${currentChat === user.userId ? "active" : ""}" onclick="openChat('${user.userId}','friend','${escapeAttr(user.username)}')">
+                <span class="dot ${user.online ? "online" : ""}"></span><span><strong>${escapeHtml(user.username)}</strong><div class="muted">ID ${user.userId}</div></span>
+            </button>`).join("") : '<div class="muted" style="padding:12px">暂无好友，可在发现页搜索添加。</div>';
+    }
+    function renderGroups() {
+        groupCount.textContent = groupsData.length;
+        groups.innerHTML = groupsData.length ? groupsData.map(group => `
+            <button class="item ${currentChat === group.groupId ? "active" : ""}" onclick="openChat('${group.groupId}','group','${escapeAttr(group.groupName)}')">
+                <span class="dot online"></span><span><strong>${escapeHtml(group.groupName)}</strong><div class="muted">群 ID ${group.groupId}</div></span>
+            </button>`).join("") : '<div class="muted" style="padding:12px">暂无群聊，可在发现页创建或加入。</div>';
+    }
+    function openChat(id, type, name) {
+        currentChat = id; currentChatType = type; currentChatName = name;
+        chatTitle.textContent = name; chatSub.textContent = type === "friend" ? `好友 ID ${id}` : `群 ID ${id}`;
+        currentInfo.textContent = type === "friend" ? `正在与 ${name} 私聊。` : `正在群聊 ${name} 中沟通。`;
+        renderFriends(); renderGroups(); sidebar.classList.remove("mobile-open");
+        renderMessages(messageCache[`${type}_${id}`] || []);
+        sendData("HISTORY", { chatId: id, chatType: type, limit: 60 });
+    }
+    function sendMessage() {
+        const content = messageInput.value.trim();
+        if (!content || !currentChat) return;
+        const type = currentChatType === "friend" ? "PRIVATE_CHAT" : "GROUP_CHAT";
+        const message = { type, from: currentUser.userId, to: currentChat, content, timestamp: Date.now(), messageId: `local_${Date.now()}` };
+        send(type, { to: currentChat, content }); addMessage(message); messageInput.value = "";
+    }
+    function receiveChat(message) {
+        const normalizedType = message.type.includes("GROUP") ? "GROUP_CHAT" : "PRIVATE_CHAT";
+        message.type = normalizedType;
+        const chatType = normalizedType === "GROUP_CHAT" ? "group" : "friend";
+        const chatId = chatType === "group" ? message.to : (message.from === currentUser.userId ? message.to : message.from);
+        addMessage(message, `${chatType}_${chatId}`);
+        if (currentChat !== chatId || currentChatType !== chatType) toast(`收到新消息：${message.content}`);
+        if (chatType === "friend" && message.from !== currentUser.userId) sendData("MARK_READ", { fromId: message.from });
+    }
+    function addMessage(message, key = `${currentChatType}_${currentChat}`) {
+        messageCache[key] = messageCache[key] || [];
+        if (!messageCache[key].some(item => item.messageId && item.messageId === message.messageId)) messageCache[key].push(message);
+        if (key === `${currentChatType}_${currentChat}`) renderMessages(messageCache[key]);
+    }
+    function renderMessages(list) {
+        if (!list.length) { messages.innerHTML = '<div class="empty">还没有消息，发一句开始吧。</div>'; return; }
+        messages.innerHTML = list.map(message => {
+            const mine = message.from === currentUser.userId;
+            return `<div class="msg ${mine ? "me" : ""}"><div class="meta">${mine ? "我" : escapeHtml(message.from || "")} · ${formatTime(message.timestamp)}</div><div class="bubble">${escapeHtml(message.content || "")}</div></div>`;
+        }).join("");
+        messages.scrollTop = messages.scrollHeight;
+    }
+    function searchUser() {
+        const keyword = searchText.value.trim();
+        if (!keyword) return toast("请输入用户 ID 或用户名");
+        send("SEARCH_USER", { content: keyword });
+    }
+    function renderSearch(data, emptyText) {
+        searchResult.innerHTML = data.userId ? `<div class="item"><span class="dot ${data.online ? "online" : ""}"></span><span style="flex:1"><strong>${escapeHtml(data.username)}</strong><div class="muted">ID ${data.userId}</div></span><button class="secondary" onclick="addFriend('${data.userId}')">添加</button></div>` : `<div class="muted">未找到用户：${escapeHtml(emptyText || "")}</div>`;
+    }
+    function addFriend(id) { send("ADD_FRIEND", { content: id }); }
+    function createGroup() {
+        const name = groupName.value.trim();
+        if (!name) return toast("请输入群名称");
+        send("CREATE_GROUP", { content: name }); groupName.value = "";
+    }
+    function joinGroup() {
+        const id = joinGroupId.value.trim();
+        if (!id) return toast("请输入群 ID");
+        send("JOIN_GROUP", { content: id }); joinGroupId.value = "";
+    }
+    function switchPane(id) {
+        document.querySelectorAll(".tabs button").forEach(button => button.classList.remove("active"));
+        document.querySelectorAll(".pane").forEach(pane => pane.classList.remove("active"));
+        document.querySelector(`.tabs button:nth-child(${id === "friends" ? 1 : id === "groups" ? 2 : 3})`).classList.add("active");
+        document.getElementById(id).classList.add("active");
+    }
+    function toggleAuth(loginMode) { loginBox.style.display = loginMode ? "block" : "none"; registerBox.style.display = loginMode ? "none" : "block"; }
+    function toggleMobileMenu() { sidebar.classList.toggle("mobile-open"); }
+    function setSocketState(text) { socketState.textContent = text; }
+    function formatTime(ts) { return ts ? new Date(ts).toLocaleString() : ""; }
+    function escapeHtml(text) { return String(text ?? "").replace(/[&<>"']/g, value => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[value])); }
+    function escapeAttr(text) { return escapeHtml(text).replace(/`/g, "&#96;"); }
+    function toast(text) {
+        const node = document.createElement("div"); node.className = "toast"; node.textContent = text; document.body.appendChild(node);
+        setTimeout(() => node.remove(), 2600);
+    }
+</script>
+</body>
+</html>

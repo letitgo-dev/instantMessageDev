@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云讯 IM 后台管理</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; font-family: "Microsoft YaHei", Arial, sans-serif; color: #17202a; background: #f4f7fb; }
+        a { color: inherit; }
+        .layout { min-height: 100vh; display: grid; grid-template-columns: 240px 1fr; }
+        .nav { padding: 24px 18px; color: #e6edf8; background: #102033; }
+        .nav h1 { margin: 0 0 28px; font-size: 22px; letter-spacing: 0; }
+        .nav a { display: block; padding: 11px 12px; margin-bottom: 8px; text-decoration: none; border-radius: 6px; color: #cbd6e6; }
+        .nav a.active, .nav a:hover { background: #1f3550; color: #fff; }
+        .main { padding: 24px; overflow: auto; }
+        .head { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 20px; }
+        .head h2 { margin: 0; font-size: 26px; }
+        button { height: 38px; padding: 0 14px; border: 0; border-radius: 6px; color: #fff; background: #2563eb; cursor: pointer; font: inherit; }
+        .metrics { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .metric, .panel { border: 1px solid #dfe6ef; border-radius: 8px; background: #fff; }
+        .metric { padding: 18px; }
+        .metric strong { display: block; font-size: 30px; margin-bottom: 6px; }
+        .muted { color: #64748b; font-size: 13px; }
+        .grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+        .panel { min-width: 0; overflow: hidden; }
+        .panel h3 { margin: 0; padding: 15px 16px; border-bottom: 1px solid #e8edf5; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #eef2f7; text-align: left; font-size: 14px; vertical-align: top; }
+        th { color: #64748b; background: #f8fafc; font-weight: 700; }
+        .badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12px; background: #edf2f7; color: #475569; }
+        .badge.online { color: #087443; background: #dff8ea; }
+        .badge.offline { color: #7f1d1d; background: #fee2e2; }
+        .content-cell { max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .nav { display: flex; align-items: center; gap: 10px; overflow: auto; }
+            .nav h1 { margin: 0 12px 0 0; white-space: nowrap; }
+            .nav a { margin: 0; white-space: nowrap; }
+            .metrics, .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="nav">
+        <h1>云讯后台</h1>
+        <a class="active" href="#dashboard">数据总览</a>
+        <a href="#users">用户管理</a>
+        <a href="#groups">群组管理</a>
+        <a href="#messages">消息审计</a>
+        <a href="/index.html">返回前台</a>
+    </aside>
+    <main class="main">
+        <div class="head">
+            <div>
+                <h2>运营控制台</h2>
+                <div class="muted" id="updatedAt">正在加载数据</div>
+            </div>
+            <button onclick="loadAll()">刷新</button>
+        </div>
+
+        <section class="metrics" id="dashboard">
+            <div class="metric"><strong id="userCount">0</strong><span class="muted">注册用户</span></div>
+            <div class="metric"><strong id="onlineUserCount">0</strong><span class="muted">在线用户</span></div>
+            <div class="metric"><strong id="groupCount">0</strong><span class="muted">群聊数量</span></div>
+            <div class="metric"><strong id="messageCount">0</strong><span class="muted">消息总量</span></div>
+        </section>
+
+        <section class="grid">
+            <div class="panel" id="users">
+                <h3>用户管理</h3>
+                <table>
+                    <thead><tr><th>用户</th><th>ID</th><th>状态</th><th>创建时间</th></tr></thead>
+                    <tbody id="userRows"><tr><td colspan="4">加载中</td></tr></tbody>
+                </table>
+            </div>
+            <div class="panel" id="groups">
+                <h3>群组管理</h3>
+                <table>
+                    <thead><tr><th>群名称</th><th>群 ID</th><th>群主</th></tr></thead>
+                    <tbody id="groupRows"><tr><td colspan="3">加载中</td></tr></tbody>
+                </table>
+            </div>
+            <div class="panel" id="messages" style="grid-column:1 / -1">
+                <h3>消息审计</h3>
+                <table>
+                    <thead><tr><th>类型</th><th>发送方</th><th>接收方</th><th>内容</th><th>时间</th></tr></thead>
+                    <tbody id="messageRows"><tr><td colspan="5">加载中</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    loadAll();
+    setInterval(loadAll, 15000);
+
+    async function loadAll() {
+        try {
+            const [dashboard, users, groups, messages] = await Promise.all([
+                getJson("/api/admin/dashboard"),
+                getJson("/api/admin/users"),
+                getJson("/api/admin/groups"),
+                getJson("/api/admin/messages?limit=80")
+            ]);
+            userCount.textContent = dashboard.userCount ?? 0;
+            onlineUserCount.textContent = dashboard.onlineUserCount ?? 0;
+            groupCount.textContent = dashboard.groupCount ?? 0;
+            messageCount.textContent = dashboard.messageCount ?? 0;
+            renderUsers(users || []);
+            renderGroups(groups || []);
+            renderMessages(messages || dashboard.recentMessages || []);
+            updatedAt.textContent = `最后更新：${new Date().toLocaleString()}`;
+        } catch (error) {
+            updatedAt.textContent = "数据加载失败，请确认后端服务和数据库已启动";
+        }
+    }
+    async function getJson(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`请求失败：${url}`);
+        return response.json();
+    }
+    function renderUsers(users) {
+        userRows.innerHTML = users.length ? users.map(user => `
+            <tr><td>${escapeHtml(user.username)}</td><td>${escapeHtml(user.userId)}</td><td><span class="badge ${user.online ? "online" : "offline"}">${user.online ? "在线" : "离线"}</span></td><td>${formatDate(user.createdAt)}</td></tr>
+        `).join("") : '<tr><td colspan="4">暂无用户</td></tr>';
+    }
+    function renderGroups(groups) {
+        groupRows.innerHTML = groups.length ? groups.map(group => `
+            <tr><td>${escapeHtml(group.groupName)}</td><td>${escapeHtml(group.groupId)}</td><td>${escapeHtml(group.ownerId)}</td></tr>
+        `).join("") : '<tr><td colspan="3">暂无群组</td></tr>';
+    }
+    function renderMessages(messages) {
+        messageRows.innerHTML = messages.length ? messages.map(message => `
+            <tr><td><span class="badge">${escapeHtml(message.type)}</span></td><td>${escapeHtml(message.from)}</td><td>${escapeHtml(message.to)}</td><td class="content-cell" title="${escapeAttr(message.content)}">${escapeHtml(message.content)}</td><td>${formatDate(message.timestamp)}</td></tr>
+        `).join("") : '<tr><td colspan="5">暂无消息</td></tr>';
+    }
+    function formatDate(value) { return value ? new Date(value).toLocaleString() : "-"; }
+    function escapeHtml(text) { return String(text ?? "").replace(/[&<>"']/g, value => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[value])); }
+    function escapeAttr(text) { return escapeHtml(text).replace(/`/g, "&#96;"); }
+</script>
+</body>
+</html>
